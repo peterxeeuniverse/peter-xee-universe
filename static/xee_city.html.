@@ -1,0 +1,753 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071321">
+<title>XEE CITY | Open World</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;background:#071321;
+ color:white;font-family:Arial,sans-serif;
+ touch-action:none;
+}
+canvas{display:block}
+#hud{
+ position:absolute;top:15px;left:15px;
+ pointer-events:none;text-shadow:0 2px 8px #000;
+}
+.logo{
+ font-size:27px;font-weight:900;color:#20bdff;
+ text-shadow:0 0 18px #008cff;
+}
+.sub{font-size:9px;letter-spacing:3px;color:#b8d4e8}
+#speed{font-size:27px;font-weight:bold;margin-top:12px}
+#status{font-size:10px;color:#55dfff}
+#topright{position:absolute;right:12px;top:12px}
+select{
+ padding:9px;background:#081b2b;color:white;
+ border:1px solid #168dce;border-radius:9px;
+ font-size:10px;
+}
+#controls{
+ position:absolute;bottom:18px;left:0;width:100%;
+ display:flex;justify-content:space-between;
+ padding:0 15px;align-items:end;
+}
+.group{display:flex;gap:8px}
+button{
+ width:58px;height:58px;border-radius:14px;
+ background:#071b2de8;border:1px solid #29baff;
+ color:white;font-size:21px;font-weight:bold;
+ touch-action:none;
+}
+button:active,.active{background:#087cba}
+#nitro{color:#00eaff;border-color:#00eaff}
+#message{
+ position:absolute;bottom:95px;width:100%;
+ text-align:center;font-size:11px;
+ color:#79dcff;pointer-events:none;
+}
+#start{
+ position:absolute;inset:0;z-index:10;
+ display:grid;place-items:center;text-align:center;
+ background:linear-gradient(145deg,#020712,#0b2948);
+}
+#start button{width:190px;height:54px;font-size:15px}
+#loading{font-size:11px;color:#91c7e5;margin:15px}
+#help{
+ position:absolute;top:100px;right:12px;
+ font-size:10px;color:#d1eaff;
+ text-align:right;pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+ <div class="logo">XEE CITY</div>
+ <div class="sub">PETER XEE • OPEN WORLD</div>
+ <div id="speed">0 KM/H</div>
+ <div id="status">ENGINE READY</div>
+</div>
+
+<div id="topright">
+ <select id="quality">
+  <option value="low">LOW</option>
+  <option value="medium" selected>MEDIUM</option>
+  <option value="high">HIGH</option>
+ </select>
+</div>
+
+<div id="help">WASD / ARROWS<br>SHIFT = NITRO</div>
+
+<div id="controls">
+ <div class="group">
+  <button id="left">◀</button>
+  <button id="right">▶</button>
+ </div>
+ <div class="group">
+  <button id="nitro">N</button>
+  <button id="brake">▼</button>
+  <button id="gas">▲</button>
+ </div>
+</div>
+
+<div id="message">EXPLORE THE CITY</div>
+
+<div id="start">
+ <div>
+  <div class="logo" style="font-size:44px">XEE CITY</div>
+  <p>THE CITY IS YOURS.</p>
+  <div id="loading">BUILDING YOUR WORLD...</div>
+  <button id="play" disabled>LOADING...</button>
+  <p style="font-size:10px;color:#86b6d2">3D OPEN WORLD DRIVING EXPERIENCE</p>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import {EffectComposer} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js';
+
+import {RenderPass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js';
+
+import {UnrealBloomPass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+import {SSAOPass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/SSAOPass.js';
+
+import {AfterimagePass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/AfterimagePass.js';
+
+import {Reflector} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/objects/Reflector.js';
+
+// ====================================
+// 1. WORLD AND CAMERA
+// ====================================
+
+const scene=new THREE.Scene();
+
+scene.background=new THREE.Color(0x929fae);
+scene.fog=new THREE.FogExp2(0x9d948b,0.002);
+
+const camera=new THREE.PerspectiveCamera(
+ 65,innerWidth/innerHeight,.1,900
+);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,
+ powerPreference:'high-performance'
+});
+
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.3));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// ====================================
+// 2. SUNSET LIGHTING AND SHADOWS
+// ====================================
+
+scene.add(new THREE.HemisphereLight(
+ 0xc9e5ff,0x554536,1.6
+));
+
+const sun=new THREE.DirectionalLight(0xffc18b,3.2);
+sun.position.set(-90,42,65);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-130;
+sun.shadow.camera.right=130;
+sun.shadow.camera.top=130;
+sun.shadow.camera.bottom=-130;
+sun.shadow.camera.near=1;
+sun.shadow.camera.far=300;
+sun.shadow.bias=-0.00025;
+sun.shadow.radius=5;
+scene.add(sun);
+
+// ====================================
+// 3. PROCEDURAL TEXTURE GENERATOR
+// ====================================
+
+function makeMaps(baseColor){
+ const size=256;
+
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');
+
+ ctx.fillStyle=baseColor;
+ ctx.fillRect(0,0,size,size);
+
+ for(let i=0;i<12000;i++){
+  const n=Math.random()*100;
+  ctx.fillStyle=`rgba(${n},${n},${n},.14)`;
+  ctx.fillRect(Math.random()*size,Math.random()*size,2,2);
+ }
+
+ const color=new THREE.CanvasTexture(canvas);
+ color.colorSpace=THREE.SRGBColorSpace;
+ color.wrapS=color.wrapT=THREE.RepeatWrapping;
+
+ // Procedural normal map with small variations
+ const normalCanvas=document.createElement('canvas');
+ normalCanvas.width=normalCanvas.height=size;
+ const nctx=normalCanvas.getContext('2d');
+ const normalData=nctx.createImageData(size,size);
+
+ for(let y=0;y<size;y++){
+  for(let x=0;x<size;x++){
+   const i=(y*size+x)*4;
+   const noise=(Math.random()-.5)*28;
+   normalData.data[i]=128+noise;
+   normalData.data[i+1]=128+noise;
+   normalData.data[i+2]=255;
+   normalData.data[i+3]=255;
+  }
+ }
+ nctx.putImageData(normalData,0,0);
+
+ const normal=new THREE.CanvasTexture(normalCanvas);
+ normal.wrapS=normal.wrapT=THREE.RepeatWrapping;
+
+ // Roughness map
+ const roughCanvas=document.createElement('canvas');
+ roughCanvas.width=roughCanvas.height=size;
+ const rctx=roughCanvas.getContext('2d');
+
+ rctx.fillStyle='#bdbdbd';
+ rctx.fillRect(0,0,size,size);
+
+ for(let i=0;i<2000;i++){
+  const v=65+Math.random()*180;
+  rctx.fillStyle=`rgb(${v},${v},${v})`;
+  rctx.fillRect(Math.random()*size,Math.random()*size,3,3);
+ }
+
+ const roughness=new THREE.CanvasTexture(roughCanvas);
+ roughness.wrapS=roughness.wrapT=THREE.RepeatWrapping;
+
+ return {color,normal,roughness};
+}
+
+const roadMaps=makeMaps('#292e35');
+const concreteMaps=makeMaps('#858b90');
+
+const roadMaterial=new THREE.MeshStandardMaterial({
+ map:roadMaps.color,
+ normalMap:roadMaps.normal,
+ normalScale:new THREE.Vector2(.3,.3),
+ roughnessMap:roadMaps.roughness,
+ roughness:.9
+});
+
+const concreteMaterial=new THREE.MeshStandardMaterial({
+ map:concreteMaps.color,
+ normalMap:concreteMaps.normal,
+ normalScale:new THREE.Vector2(.25,.25),
+ roughnessMap:concreteMaps.roughness,
+ roughness:.95
+});
+
+// ====================================
+// 4. WORLD BUILDING HELPERS
+// ====================================
+
+function addBox(w,h,d,material,x,y,z,shadow=true){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),material
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=shadow;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
+}
+
+// ====================================
+// 5. GROUND AND ROAD NETWORK
+// ====================================
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(700,700),
+ new THREE.MeshStandardMaterial({color:0x59664e})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.25;
+ground.receiveShadow=true;
+scene.add(ground);
+
+for(let i=-240;i<=240;i+=60){
+ addBox(14,.12,600,roadMaterial,i,0,0,false);
+ addBox(600,.12,14,roadMaterial,0,0,i,false);
+}
+
+// Sidewalks
+const sidewalkMaterial=new THREE.MeshStandardMaterial({
+ color:0x92999a,roughness:1
+});
+
+for(let i=-240;i<=240;i+=60){
+ addBox(3,.3,600,sidewalkMaterial,i+8.5,.05,0,false);
+ addBox(3,.3,600,sidewalkMaterial,i-8.5,.05,0,false);
+ addBox(600,.3,3,sidewalkMaterial,0,.05,i+8.5,false);
+ addBox(600,.3,3,sidewalkMaterial,0,.05,i-8.5,false);
+}
+
+// Lane markings
+const whiteLine=new THREE.MeshBasicMaterial({color:0xe4e3dc});
+
+for(let i=-280;i<280;i+=14){
+ for(let p=-240;p<=240;p+=60){
+  addBox(.16,.025,5,whiteLine,i,.09,p,false);
+  addBox(5,.025,.16,whiteLine,p,.09,i,false);
+ }
+}
+
+// ====================================
+// 6. CITY BUILDINGS
+// ====================================
+
+const buildingColors=[
+ 0x7b8991,0x596c7c,0x999d9b,
+ 0x5d6976,0xa39e96,0x526b7e
+];
+
+const glassMaterial=new THREE.MeshPhysicalMaterial({
+ color:0x6089a2,
+ metalness:.5,
+ roughness:.22,
+ clearcoat:.8
+});
+
+for(let x=-225;x<=225;x+=30){
+ for(let z=-225;z<=225;z+=30){
+
+  if(Math.abs(x%60)<10||Math.abs(z%60)<10)continue;
+
+  const w=14+Math.random()*5;
+  const d=14+Math.random()*5;
+  const h=16+Math.random()*55;
+
+  const material=concreteMaterial.clone();
+  material.color.setHex(
+   buildingColors[Math.floor(Math.random()*buildingColors.length)]
+  );
+
+  const building=new THREE.Mesh(
+   new THREE.BoxGeometry(w,h,d),material
+  );
+
+  building.position.set(x,h/2,z);
+  building.castShadow=true;
+  building.receiveShadow=true;
+  scene.add(building);
+
+  // Glass frontage
+  const windows=new THREE.Mesh(
+   new THREE.PlaneGeometry(w*.85,h*.82),glassMaterial
+  );
+  windows.position.set(x,h/2,z+d/2+.05);
+  scene.add(windows);
+
+  // Rooftop
+  addBox(w*.35,1.2,d*.35,
+   new THREE.MeshStandardMaterial({color:0x454d54}),
+   x,h+.6,z,false
+  );
+ }
+}
+
+// ====================================
+// 7. TREES
+// ====================================
+
+function createTree(x,z){
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.25,.38,3,8),
+  new THREE.MeshStandardMaterial({color:0x543b29})
+ );
+ trunk.position.set(x,1.5,z);
+ trunk.castShadow=true;
+ scene.add(trunk);
+
+ const leaves=new THREE.Mesh(
+  new THREE.SphereGeometry(2.2,10,8),
+  new THREE.MeshStandardMaterial({color:0x28643e})
+ );
+ leaves.position.set(x,4,z);
+ leaves.castShadow=true;
+ scene.add(leaves);
+}
+
+for(let x=-210;x<=210;x+=60){
+ for(let z=-210;z<=210;z+=60){
+  createTree(x+13,z+13);
+ }
+}
+
+// ====================================
+// 8. STREETLIGHTS
+// ====================================
+
+const lampMaterial=new THREE.MeshBasicMaterial({color:0xffe6ae});
+
+for(let x=-180;x<=180;x+=60){
+ for(let z=-180;z<=180;z+=60){
+  addBox(.15,5,.15,
+   new THREE.MeshStandardMaterial({color:0x30383f}),
+   x+11,2.5,z+11,false
+  );
+
+  const lamp=new THREE.Mesh(
+   new THREE.SphereGeometry(.3,8,8),lampMaterial
+  );
+  lamp.position.set(x+11,5,z+11);
+  scene.add(lamp);
+ }
+}
+
+// ====================================
+// 9. REFLECTIVE ROAD PATCH
+// ====================================
+
+const mirror=new Reflector(
+ new THREE.PlaneGeometry(12,12),
+ {
+  clipBias:.003,
+  textureWidth:512,
+  textureHeight:512,
+  color:0x788a99
+ }
+);
+
+mirror.rotation.x=-Math.PI/2;
+mirror.position.set(12,.08,12);
+scene.add(mirror);
+
+// ====================================
+// 10. SPORTS CAR
+// ====================================
+
+const car=new THREE.Group();
+
+const paint=new THREE.MeshPhysicalMaterial({
+ color:0x075bdb,
+ metalness:.8,
+ roughness:.19,
+ clearcoat:1,
+ clearcoatRoughness:.08
+});
+
+const rubber=new THREE.MeshStandardMaterial({
+ color:0x101114,roughness:1
+});
+
+const rimMaterial=new THREE.MeshStandardMaterial({
+ color:0xc5d0d9,metalness:.9,roughness:.25
+});
+
+const glassCar=new THREE.MeshPhysicalMaterial({
+ color:0x071522,metalness:.6,roughness:.12,
+ clearcoat:1
+});
+
+function carBox(w,h,d,mat,x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),mat
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ car.add(mesh);
+ return mesh;
+}
+
+// Body
+carBox(2.4,.7,4.7,paint,0,.9,0);
+carBox(2.2,.2,1.5,paint,0,1.25,-1.5);
+carBox(2,.16,1.3,paint,0,.9,1.65);
+
+// Cabin and roof
+carBox(1.85,.72,2.1,glassCar,0,1.55,.05);
+carBox(1.9,.13,1.6,paint,0,1.98,.05);
+
+// Side skirts
+carBox(.12,.22,3.5,paint,-1.2,.55,0);
+carBox(.12,.22,3.5,paint,1.2,.55,0);
+
+// Lights
+for(const x of [-.85,.85]){
+ carBox(.55,.18,.07,
+  new THREE.MeshBasicMaterial({color:0xdaf8ff}),
+  x,1.12,-2.39
+ );
+
+ carBox(.55,.17,.07,
+  new THREE.MeshBasicMaterial({color:0xff2020}),
+  x,1.1,2.39
+ );
+}
+
+// Wheels
+const wheels=[];
+
+for(const x of [-1.22,1.22]){
+ for(const z of [-1.5,1.5]){
+  const wheel=new THREE.Group();
+  wheel.position.set(x,.52,z);
+
+  const tyre=new THREE.Mesh(
+   new THREE.CylinderGeometry(.46,.46,.32,32),rubber
+  );
+  tyre.rotation.z=Math.PI/2;
+  wheel.add(tyre);
+
+  const rim=new THREE.Mesh(
+   new THREE.CylinderGeometry(.29,.29,.34,24),rimMaterial
+  );
+  rim.rotation.z=Math.PI/2;
+  wheel.add(rim);
+
+  car.add(wheel);
+  wheels.push(wheel);
+ }
+}
+
+// ====================================
+// 11. NITRO EFFECT
+// ====================================
+
+const nitro=new THREE.Group();
+
+for(const x of [-.65,.65]){
+ const flame=new THREE.Mesh(
+  new THREE.ConeGeometry(.22,1.5,16),
+  new THREE.MeshBasicMaterial({
+   color:0x00dfff,
+   transparent:true,
+   opacity:.9
+  })
+ );
+ flame.rotation.x=-Math.PI/2;
+ flame.position.set(x,.68,2.9);
+ nitro.add(flame);
+
+ const glow=new THREE.PointLight(0x00dfff,3,8);
+ glow.position.set(x,.7,2.5);
+ nitro.add(glow);
+}
+
+car.add(nitro);
+nitro.visible=false;
+
+scene.add(car);
+
+// ====================================
+// 12. POST PROCESSING
+// ====================================
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+
+const ssao=new SSAOPass(
+ scene,camera,innerWidth,innerHeight
+);
+ssao.kernelRadius=6;
+ssao.minDistance=.005;
+ssao.maxDistance=.1;
+composer.addPass(ssao);
+
+const bloom=new UnrealBloomPass(
+ new THREE.Vector2(innerWidth,innerHeight),
+ .5,.35,.85
+);
+composer.addPass(bloom);
+
+const motion=new AfterimagePass();
+motion.uniforms.damp.value=.94;
+composer.addPass(motion);
+
+// ====================================
+// 13. GRAPHICS SETTINGS
+// ====================================
+
+function setQuality(value){
+ if(value==='low'){
+  renderer.shadowMap.enabled=false;
+  ssao.enabled=false;
+  bloom.strength=.25;
+  motion.enabled=false;
+  renderer.setPixelRatio(1);
+ }
+ else if(value==='medium'){
+  renderer.shadowMap.enabled=true;
+  ssao.enabled=true;
+  bloom.strength=.45;
+  motion.enabled=true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.3));
+ }
+ else{
+  renderer.shadowMap.enabled=true;
+  ssao.enabled=true;
+  bloom.strength=.7;
+  motion.enabled=true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ }
+
+ renderer.setSize(innerWidth,innerHeight);
+ composer.setSize(innerWidth,innerHeight);
+}
+
+document.getElementById('quality').onchange=e=>{
+ setQuality(e.target.value);
+};
+setQuality('medium');
+
+// ====================================
+// 14. MOBILE AND KEYBOARD CONTROLS
+// ====================================
+
+const keys={};
+
+function bind(id,key){
+ const button=document.getElementById(id);
+
+ button.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  keys[key]=true;
+  button.classList.add('active');
+ });
+
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>{
+  button.addEventListener(ev,()=>{
+   keys[key]=false;
+   button.classList.remove('active');
+  });
+ });
+}
+
+bind('gas','gas');
+bind('brake','brake');
+bind('left','left');
+bind('right','right');
+bind('nitro','nitro');
+
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowUp'||e.key==='w')keys.gas=true;
+ if(e.key==='ArrowDown'||e.key==='s')keys.brake=true;
+ if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;
+ if(e.key==='ArrowRight'||e.key==='d')keys.right=true;
+ if(e.key==='Shift')keys.nitro=true;
+});
+
+addEventListener('keyup',e=>{
+ if(e.key==='ArrowUp'||e.key==='w')keys.gas=false;
+ if(e.key==='ArrowDown'||e.key==='s')keys.brake=false;
+ if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;
+ if(e.key==='ArrowRight'||e.key==='d')keys.right=false;
+ if(e.key==='Shift')keys.nitro=false;
+});
+
+// ====================================
+// 15. DRIVING PHYSICS
+// ====================================
+
+let speed=0;
+let heading=0;
+const clock=new THREE.Clock();
+
+document.getElementById('play').onclick=()=>{
+ document.getElementById('start').style.display='none';
+};
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),.04);
+ const boosting=keys.nitro&&keys.gas;
+
+ if(keys.gas){
+  speed+=(boosting?42:23)*dt;
+ }
+ if(keys.brake){
+  speed-=32*dt;
+ }
+
+ speed*=Math.pow(.988,dt*60);
+ speed=THREE.MathUtils.clamp(
+  speed,-14,boosting?85:60
+ );
+
+ if(Math.abs(speed)>.5){
+  const steering=(keys.left?1:0)-(keys.right?1:0);
+  heading+=steering*1.45*dt*Math.sign(speed);
+ }
+
+ car.rotation.y=heading;
+ car.position.x-=Math.sin(heading)*speed*dt;
+ car.position.z-=Math.cos(heading)*speed*dt;
+
+ wheels.forEach(w=>{
+  w.rotation.x+=speed*dt*1.5;
+ });
+
+ nitro.visible=boosting;
+
+ const target=new THREE.Vector3(
+  car.position.x+Math.sin(heading)*10,
+  5.5,
+  car.position.z+Math.cos(heading)*10
+ );
+
+ camera.position.lerp(target,Math.min(1,dt*4));
+ camera.lookAt(car.position.x,1.1,car.position.z);
+
+ document.getElementById('speed').textContent=
+ Math.round(Math.abs(speed)*3.6)+' KM/H';
+
+ document.getElementById('status').textContent=
+ boosting?'NITRO ACTIVE':'ENGINE READY';
+
+ document.getElementById('message').textContent=
+ boosting?'NITRO BOOST ACTIVE':'EXPLORE THE CITY';
+
+ composer.render();
+}
+
+animate();
+
+// ====================================
+// 16. RESIZE
+// ====================================
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ composer.setSize(innerWidth,innerHeight);
+});
+
+// READY
+document.getElementById('loading').textContent='CITY READY';
+document.getElementById('play').disabled=false;
+document.getElementById('play').textContent='START ENGINE';
+
+</script>
+</body>
+</html>
