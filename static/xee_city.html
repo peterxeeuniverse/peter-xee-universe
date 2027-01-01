@@ -1,0 +1,1430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111e">
+<title>XEE CITY 2.0 | PETER XEE</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ overflow:hidden;
+ background:#07111e;
+ color:white;
+ font-family:Arial,sans-serif;
+ touch-action:none;
+}
+
+canvas{
+ display:block;
+ width:100%;
+ height:100%;
+}
+
+#hud{
+ position:fixed;
+ top:14px;
+ left:14px;
+ z-index:5;
+ pointer-events:none;
+ text-shadow:0 2px 8px black;
+}
+
+#logo{
+ font-size:23px;
+ font-weight:900;
+ letter-spacing:3px;
+ color:#00dfff;
+}
+
+#subtitle{
+ font-size:9px;
+ letter-spacing:2px;
+ color:#b6d8ed;
+ margin-top:4px;
+}
+
+#speed{
+ font-size:30px;
+ font-weight:900;
+ margin-top:13px;
+}
+
+#gear{
+ font-size:11px;
+ color:#00eaff;
+}
+
+#topright{
+ position:fixed;
+ top:16px;
+ right:14px;
+ z-index:5;
+ text-align:right;
+ font-size:11px;
+ text-shadow:0 2px 6px black;
+}
+
+#controls{
+ position:fixed;
+ bottom:18px;
+ left:0;
+ right:0;
+ padding:0 15px;
+ display:flex;
+ justify-content:space-between;
+ align-items:end;
+ z-index:6;
+}
+
+.group{
+ display:flex;
+ gap:9px;
+ align-items:end;
+}
+
+button{
+ width:60px;
+ height:60px;
+ border:1px solid #00bfff;
+ border-radius:17px;
+ background:#071a30eF;
+ color:white;
+ font-size:21px;
+ font-weight:bold;
+ touch-action:none;
+ user-select:none;
+ box-shadow:0 0 15px #008cff44;
+}
+
+button:active,.active{
+ background:#087fc0;
+}
+
+#gas{
+ width:74px;
+ height:74px;
+ border-color:#00ffb7;
+}
+
+#brake{
+ border-color:#ff536d;
+}
+
+#nitro{
+ color:#00eaff;
+}
+
+#cameraBtn{
+ position:fixed;
+ top:95px;
+ right:14px;
+ width:52px;
+ height:45px;
+ z-index:6;
+ font-size:12px;
+}
+
+#notice{
+ position:fixed;
+ top:43%;
+ width:100%;
+ text-align:center;
+ z-index:8;
+ color:#00eaff;
+ font-weight:bold;
+ text-shadow:0 0 15px #00aaff;
+ pointer-events:none;
+ opacity:0;
+}
+
+#start{
+ position:fixed;
+ inset:0;
+ z-index:20;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ background:
+ radial-gradient(ellipse at center,#143b5c,#030812 75%);
+ padding:20px;
+ text-align:center;
+}
+
+.panel{
+ width:min(100%,400px);
+ padding:28px 22px;
+ border:1px solid #087fc0;
+ border-radius:22px;
+ background:#071629ed;
+ box-shadow:0 0 40px #008cff55;
+}
+
+.panel h1{
+ margin:0;
+ color:#00dfff;
+ font-size:35px;
+ letter-spacing:5px;
+}
+
+.panel p{
+ font-size:12px;
+ line-height:1.7;
+ color:#b8cfe2;
+}
+
+#startBtn{
+ width:100%;
+ height:53px;
+ background:linear-gradient(90deg,#0878d0,#00c9ef);
+ margin-top:12px;
+}
+
+#quality{
+ width:100%;
+ height:43px;
+ margin-top:10px;
+ font-size:12px;
+}
+
+#loading{
+ color:#00eaff;
+ font-size:12px;
+ margin:14px 0;
+}
+
+#help{
+ position:fixed;
+ bottom:105px;
+ width:100%;
+ text-align:center;
+ color:white;
+ font-size:10px;
+ z-index:4;
+ pointer-events:none;
+ text-shadow:0 2px 5px black;
+}
+
+@media(orientation:portrait){
+ #help{bottom:110px}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+ <div id="logo">XEE CITY 2.0</div>
+ <div id="subtitle">PETER XEE OPEN WORLD</div>
+ <div id="speed">000 <small style="font-size:11px">KM/H</small></div>
+ <div id="gear">GEAR: N | BMW READY</div>
+</div>
+
+<div id="topright">
+ PETER XEE UNIVERSE<br>
+ <span style="color:#00dfff">REALISTIC CITY</span>
+</div>
+
+<button id="cameraBtn">CAM</button>
+
+<div id="notice"></div>
+
+<div id="help">
+ WELCOME TO XEE CITY
+</div>
+
+<div id="controls">
+
+ <div class="group">
+  <button id="left">◀</button>
+  <button id="right">▶</button>
+ </div>
+
+ <div class="group">
+  <button id="nitro">N₂O</button>
+  <button id="brake">▼</button>
+  <button id="gas">▲</button>
+ </div>
+
+</div>
+
+<div id="start">
+ <div class="panel">
+  <h1>XEE CITY</h1>
+  <p>VERSION 2.0 | PETER XEE EDITION</p>
+
+  <p>
+   Drive your custom blue BMW through
+   a futuristic 3D city.
+  </p>
+
+  <div id="loading">LOADING BMW MODEL...</div>
+
+  <button id="startBtn" disabled>
+   LOADING...
+  </button>
+
+  <button id="quality">
+   GRAPHICS: MEDIUM
+  </button>
+
+  <p>Landscape mode recommended.</p>
+ </div>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import { GLTFLoader } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+
+/* ==================================
+   XEE CITY 2.0 ENGINE
+================================== */
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x91a8bc);
+
+scene.fog = new THREE.Fog(
+ 0x91a8bc,
+ 100,
+  950
+);
+
+const camera = new THREE.PerspectiveCamera(
+ 65,
+ innerWidth / innerHeight,
+ 0.1,
+ 1600
+);
+
+const renderer = new THREE.WebGLRenderer({
+ antialias:true,
+ powerPreference:'high-performance'
+});
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.setPixelRatio(
+ Math.min(devicePixelRatio,1.25)
+);
+
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+document.body.appendChild(renderer.domElement);
+
+/* ==================================
+   GRAPHICS SETTINGS
+================================== */
+
+let quality = 1;
+
+const qualityNames = [
+ 'LOW',
+ 'MEDIUM',
+ 'HIGH'
+];
+
+document.getElementById('quality').onclick = () => {
+
+ quality = (quality + 1) % 3;
+
+ document.getElementById('quality').textContent =
+ 'GRAPHICS: ' + qualityNames[quality];
+
+ renderer.setPixelRatio(
+  Math.min(
+   devicePixelRatio,
+   quality === 0 ? 0.8 :
+   quality === 1 ? 1.1 : 1.5
+  )
+ );
+
+ renderer.shadowMap.enabled = quality > 0;
+
+};
+
+/* ==================================
+   LIGHTING
+================================== */
+
+const hemi = new THREE.HemisphereLight(
+ 0xd9efff,
+ 0x394b40,
+ 2.0
+);
+
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(
+ 0xffdfb1,
+ 3
+);
+
+sun.position.set(-100,180,100);
+
+sun.castShadow = true;
+
+sun.shadow.mapSize.set(1024,1024);
+
+sun.shadow.camera.left = -150;
+sun.shadow.camera.right = 150;
+sun.shadow.camera.top = 150;
+sun.shadow.camera.bottom = -150;
+
+scene.add(sun);
+
+/* ==================================
+   MATERIALS
+================================== */
+
+const groundMat = new THREE.MeshStandardMaterial({
+ color:0x4c6952,
+ roughness:1
+});
+
+const roadMat = new THREE.MeshStandardMaterial({
+ color:0x292f36,
+ roughness:0.85
+});
+
+const sidewalkMat = new THREE.MeshStandardMaterial({
+ color:0x858d94,
+ roughness:0.9
+});
+
+const lineMat = new THREE.MeshStandardMaterial({
+ color:0xe9e3d2
+});
+
+const windowMat = new THREE.MeshStandardMaterial({
+ color:0x47738e,
+ metalness:0.55,
+ roughness:0.25,
+ emissive:0x102b40,
+ emissiveIntensity:0.25
+});
+
+const darkMat = new THREE.MeshStandardMaterial({
+ color:0x111923,
+ roughness:0.7
+});
+
+/* ==================================
+   WORLD HELPERS
+================================== */
+
+function addBox(parent,x,y,z,w,h,d,material){
+
+ const mesh = new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  material
+ );
+
+ mesh.position.set(x,y,z);
+
+ mesh.castShadow = true;
+ mesh.receiveShadow = true;
+
+ parent.add(mesh);
+
+ return mesh;
+}
+
+/* ==================================
+   CITY GROUND
+================================== */
+
+const ground = new THREE.Mesh(
+ new THREE.PlaneGeometry(1600,1600),
+ groundMat
+);
+
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.2;
+ground.receiveShadow = true;
+
+scene.add(ground);
+
+/* ==================================
+   ROAD NETWORK
+================================== */
+
+const roadWidth = 30;
+const roadSpacing = 150;
+
+for(let i=-5;i<=5;i++){
+
+ const p = i*roadSpacing;
+
+ const roadA = new THREE.Mesh(
+  new THREE.PlaneGeometry(1600,roadWidth),
+  roadMat
+ );
+
+ roadA.rotation.x = -Math.PI/2;
+ roadA.position.set(0,0,p);
+
+ scene.add(roadA);
+
+ const roadB = new THREE.Mesh(
+  new THREE.PlaneGeometry(roadWidth,1600),
+  roadMat
+ );
+
+ roadB.rotation.x = -Math.PI/2;
+ roadB.position.set(p,0,0);
+
+ scene.add(roadB);
+
+ // Road lane markings
+
+ for(let n=-20;n<=20;n++){
+
+  addBox(
+   scene,
+   n*35,
+   0.035,
+   p,
+   9,
+   0.035,
+   0.22,
+   lineMat
+  );
+
+  addBox(
+   scene,
+   p,
+   0.035,
+   n*35,
+   0.22,
+   0.035,
+   9,
+   lineMat
+  );
+
+ }
+
+}
+
+/* ==================================
+   SIDEWALKS
+================================== */
+
+for(let i=-5;i<=5;i++){
+
+ const p = i*roadSpacing;
+
+ for(const side of [-1,1]){
+
+  const a = new THREE.Mesh(
+   new THREE.PlaneGeometry(1600,5),
+   sidewalkMat
+  );
+
+  a.rotation.x = -Math.PI/2;
+  a.position.set(0,0.04,p+side*19);
+
+  scene.add(a);
+
+  const b = new THREE.Mesh(
+   new THREE.PlaneGeometry(5,1600),
+   sidewalkMat
+  );
+
+  b.rotation.x = -Math.PI/2;
+  b.position.set(p+side*19,0.04,0);
+
+  scene.add(b);
+
+ }
+
+}
+
+/* ==================================
+   CITY BUILDINGS
+================================== */
+
+const obstacles = [];
+
+const buildingColors = [
+ 0x737f89,
+ 0x596b7b,
+ 0x87939c,
+ 0x4a5d6d,
+ 0x6a7886,
+ 0x536878
+];
+
+for(let x=-5;x<=5;x++){
+
+ for(let z=-5;z<=5;z++){
+
+  const bx = x*roadSpacing +
+   (Math.random()-0.5)*18;
+
+  const bz = z*roadSpacing +
+   (Math.random()-0.5)*18;
+
+  // Keep starting road area clear
+
+  if(Math.abs(bx)<45 && Math.abs(bz)<65){
+   continue;
+  }
+
+  const w = 35 + Math.random()*20;
+  const d = 35 + Math.random()*20;
+  const h = 22 + Math.random()*100;
+
+  const material = new THREE.MeshStandardMaterial({
+   color:buildingColors[
+    Math.floor(Math.random()*buildingColors.length)
+   ],
+   roughness:0.75,
+   metalness:0.15
+  });
+
+  const building = new THREE.Group();
+
+  building.position.set(bx,0,bz);
+
+  addBox(
+   building,
+   0,h/2,0,
+   w,h,d,
+   material
+  );
+
+  // Rooftop
+
+  addBox(
+   building,
+   0,h+0.5,0,
+   w+1,1,d+1,
+   darkMat
+  );
+
+  // Window bands
+
+  for(let y=5;y<h-3;y+=7){
+
+   for(let side of [-1,1]){
+
+    const window = addBox(
+     building,
+     0,y,
+     side*(d/2+0.05),
+     w*0.75,
+     2.2,
+     0.12,
+     windowMat
+    );
+
+   }
+
+  }
+
+  scene.add(building);
+
+  obstacles.push({
+   x:bx,
+   z:bz,
+   rx:w/2+2,
+   rz:d/2+2
+  });
+
+ }
+
+}
+
+/* ==================================
+   TREES
+================================== */
+
+const trunkMat = new THREE.MeshStandardMaterial({
+ color:0x593b28
+});
+
+const leavesMat = new THREE.MeshStandardMaterial({
+ color:0x286a43,
+ roughness:1
+});
+
+for(let i=-20;i<=20;i++){
+
+ for(const side of [-1,1]){
+
+  const x = i*38;
+
+  const tree = new THREE.Group();
+
+  tree.position.set(x,0,side*23);
+
+  const trunk = new THREE.Mesh(
+   new THREE.CylinderGeometry(.25,.4,3,8),
+   trunkMat
+  );
+
+  trunk.position.y = 1.5;
+
+  tree.add(trunk);
+
+  const leaves = new THREE.Mesh(
+   new THREE.SphereGeometry(2.4,10,9),
+   leavesMat
+  );
+
+  leaves.position.y = 4;
+
+  tree.add(leaves);
+
+  scene.add(tree);
+
+ }
+
+}
+
+/* ==================================
+   STREET LIGHTS
+================================== */
+
+const lampMat = new THREE.MeshStandardMaterial({
+ color:0x303943,
+ metalness:0.7
+});
+
+const bulbMat = new THREE.MeshBasicMaterial({
+ color:0xffe0a0
+});
+
+for(let i=-18;i<=18;i++){
+
+ for(const side of [-1,1]){
+
+  const x = i*45;
+  const z = side*21;
+
+  addBox(
+   scene,x,4,z,
+   .18,8,.18,
+   lampMat
+  );
+
+  addBox(
+   scene,x+side*1.2,7.8,z,
+   2.4,.16,.16,
+   lampMat
+  );
+
+  const bulb = new THREE.Mesh(
+   new THREE.SphereGeometry(.3,8,8),
+   bulbMat
+  );
+
+  bulb.position.set(
+   x+side*2.3,
+   7.6,
+   z
+  );
+
+  scene.add(bulb);
+
+ }
+
+}
+
+/* ==================================
+   PLAYER BMW
+================================== */
+
+const car = new THREE.Group();
+
+scene.add(car);
+
+car.position.set(0,0,5);
+
+let carReady = false;
+
+let carModel = null;
+
+// Set to Math.PI if the BMW faces backwards.
+
+const MODEL_YAW_OFFSET = 0;
+
+const loader = new GLTFLoader();
+
+document.getElementById('loading').textContent =
+ 'DOWNLOADING PETER XEE BMW...';
+
+loader.load(
+ '/static/xee_bmw.glb',
+
+ function(gltf){
+
+  carModel = gltf.scene;
+
+  carModel.rotation.y = MODEL_YAW_OFFSET;
+
+  // Enable model shadows
+
+  carModel.traverse(object=>{
+
+   if(object.isMesh){
+
+    object.castShadow = true;
+    object.receiveShadow = true;
+
+    if(object.material){
+
+     object.material.side =
+      THREE.FrontSide;
+
+    }
+
+   }
+
+  });
+
+  // Normalize model dimensions
+
+  let bounds = new THREE.Box3()
+   .setFromObject(carModel);
+
+  let size = bounds.getSize(
+   new THREE.Vector3()
+  );
+
+  const longest = Math.max(size.x,size.z);
+
+  if(longest===0){
+
+   throw new Error('Invalid BMW dimensions');
+
+  }
+
+  const targetLength = 6.0;
+
+  carModel.scale.setScalar(
+   targetLength/longest
+  );
+
+  bounds.setFromObject(carModel);
+
+  const center = bounds.getCenter(
+   new THREE.Vector3()
+  );
+
+  carModel.position.x -= center.x;
+  carModel.position.z -= center.z;
+  carModel.position.y -= bounds.min.y;
+
+  car.add(carModel);
+
+  carReady = true;
+
+  document.getElementById('loading').textContent =
+   'BMW MODEL LOADED SUCCESSFULLY';
+
+  document.getElementById('startBtn').disabled =
+   false;
+
+  document.getElementById('startBtn').textContent =
+   'ENTER XEE CITY';
+
+  console.log('PETER XEE BMW LOADED');
+
+ },
+
+ undefined,
+
+ function(error){
+
+  console.error('BMW loading error:',error);
+
+  document.getElementById('loading').textContent =
+   'BMW LOAD FAILED - CHECK CONNECTION';
+
+  document.getElementById('startBtn').textContent =
+   'RELOAD GAME';
+
+ }
+
+);
+
+/* ==================================
+   TRAFFIC
+================================== */
+
+
+/* ==================================
+   XEE CITY 3.0 - REALISTIC TRAFFIC
+================================== */
+
+const traffic = [];
+
+const trafficColors = [
+  0xffffff, 0x101722, 0xb51f35,
+  0x1769aa, 0xc49b42, 0x687783,
+  0x172d27, 0xeeeeee
+];
+
+const tireMat = new THREE.MeshStandardMaterial({
+  color: 0x101114,
+  roughness: 0.9
+});
+
+const rimMat = new THREE.MeshStandardMaterial({
+  color: 0xb8c2cc,
+  metalness: 0.85,
+  roughness: 0.25
+});
+
+const glassMat = new THREE.MeshStandardMaterial({
+  color: 0x142b3b,
+  metalness: 0.5,
+  roughness: 0.18
+});
+
+const headMat = new THREE.MeshStandardMaterial({
+  color: 0xe8f6ff,
+  emissive: 0xc9eaff,
+  emissiveIntensity: 1.2
+});
+
+const tailMat = new THREE.MeshStandardMaterial({
+  color: 0xff2020,
+  emissive: 0xff0000,
+  emissiveIntensity: 0.8
+});
+
+function makeTrafficCar(index) {
+  const vehicle = new THREE.Group();
+
+  const type = index % 4;
+
+  const dimensions = [
+    {w:2.05, l:4.5, h:0.72, roof:1.65},
+    {w:2.2, l:4.8, h:0.95, roof:2.0},
+    {w:1.95, l:4.2, h:0.65, roof:1.45},
+    {w:2.15, l:5.0, h:0.9, roof:1.85}
+  ][type];
+
+  const paint = new THREE.MeshStandardMaterial({
+    color: trafficColors[index % trafficColors.length],
+    metalness: 0.65,
+    roughness: 0.28
+  });
+
+  const w = dimensions.w;
+  const l = dimensions.l;
+
+  // Main body
+  addBox(
+    vehicle, 0, 0.85, 0,
+    w, dimensions.h, l, paint
+  );
+
+  // Upper cabin
+  addBox(
+    vehicle, 0, dimensions.roof,
+    -0.15,
+    w * 0.82,
+    0.65,
+    l * 0.48,
+    glassMat
+  );
+
+  // Front hood
+  addBox(
+    vehicle, 0, 1.12, l * 0.32,
+    w * 0.94, 0.18, l * 0.28,
+    paint
+  );
+
+  // Front and rear bumpers
+  addBox(vehicle, 0, 0.62, l/2, w, 0.18, 0.18, darkMat);
+  addBox(vehicle, 0, 0.62, -l/2, w, 0.18, 0.18, darkMat);
+
+  // Wheels and rims
+  for (const x of [-w/2, w/2]) {
+    for (const z of [-l*0.31, l*0.31]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.39,0.39,0.22,16),
+        tireMat
+      );
+
+      wheel.rotation.z = Math.PI/2;
+      wheel.position.set(x,0.43,z);
+      vehicle.add(wheel);
+
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2,0.2,0.235,12),
+        rimMat
+      );
+
+      rim.rotation.z = Math.PI/2;
+      rim.position.set(x*1.015,0.43,z);
+      vehicle.add(rim);
+    }
+  }
+
+  // Headlights
+  for (const x of [-0.65,0.65]) {
+    addBox(vehicle,x,1.0,l/2+0.015,0.42,0.17,0.04,headMat);
+    addBox(vehicle,x,0.98,-l/2-0.015,0.38,0.18,0.04,tailMat);
+  }
+
+  // Side mirrors
+  for (const x of [-w/2-0.12,w/2+0.12]) {
+    addBox(vehicle,x,1.45,0.55,0.18,0.12,0.3,darkMat);
+  }
+
+  vehicle.position.set(
+    index%2===0 ? 8 : -8,
+    0,
+    -100-index*75
+  );
+
+  vehicle.userData.speed = 7 + Math.random()*8;
+  vehicle.userData.type = type;
+
+  scene.add(vehicle);
+  traffic.push(vehicle);
+
+  return vehicle;
+}
+
+// Create varied traffic
+for (let i=0; i<8; i++) {
+  makeTrafficCar(i);
+}
+
+
+/* ==================================
+   DRIVING SYSTEM
+================================== */
+
+let speed = 0;
+let heading = 0;
+
+let gas = false;
+let brake = false;
+let nitro = false;
+
+let running = false;
+
+let cameraMode = 0;
+
+const keys = {};
+
+const clock = new THREE.Clock();
+
+const speedEl =
+ document.getElementById('speed');
+
+const gearEl =
+ document.getElementById('gear');
+
+const notice =
+ document.getElementById('notice');
+
+function showNotice(message){
+
+ notice.textContent = message;
+ notice.style.opacity = 1;
+
+ setTimeout(()=>{
+  notice.style.opacity = 0;
+ },1000);
+
+}
+
+/* ==================================
+   COLLISION
+================================== */
+
+function hit(x,z){
+
+ // World boundaries
+
+ if(Math.abs(x)>700 || Math.abs(z)>700){
+  return true;
+ }
+
+ // Building collisions
+
+ for(const o of obstacles){
+
+  if(
+   Math.abs(x-o.x)<o.rx+1.8 &&
+   Math.abs(z-o.z)<o.rz+2
+  ){
+
+   return true;
+
+  }
+
+ }
+
+ // Traffic collisions
+
+ for(const t of traffic){
+
+  if(
+   Math.abs(x-t.position.x)<2.7 &&
+   Math.abs(z-t.position.z)<4
+  ){
+
+   return true;
+
+  }
+
+ }
+
+ return false;
+
+}
+
+/* ==================================
+   MOBILE CONTROLS
+================================== */
+
+function bind(id,on,off){
+
+ const button =
+  document.getElementById(id);
+
+ button.addEventListener(
+  'pointerdown',
+  e=>{
+
+   e.preventDefault();
+
+   on();
+
+   button.classList.add('active');
+
+   button.setPointerCapture(e.pointerId);
+
+  }
+ );
+
+ const release = e=>{
+
+  e.preventDefault();
+
+  off();
+
+  button.classList.remove('active');
+
+ };
+
+ button.addEventListener('pointerup',release);
+ button.addEventListener('pointercancel',release);
+ button.addEventListener('lostpointercapture',release);
+
+}
+
+bind('gas',()=>gas=true,()=>gas=false);
+bind('brake',()=>brake=true,()=>brake=false);
+bind('nitro',()=>nitro=true,()=>nitro=false);
+
+bind('left',()=>keys.left=true,()=>keys.left=false);
+bind('right',()=>keys.right=true,()=>keys.right=false);
+
+/* ==================================
+   KEYBOARD
+================================== */
+
+addEventListener('keydown',e=>{
+
+ keys[e.key.toLowerCase()] = true;
+
+});
+
+addEventListener('keyup',e=>{
+
+ keys[e.key.toLowerCase()] = false;
+
+});
+
+addEventListener('blur',()=>{
+
+ gas=false;
+ brake=false;
+ nitro=false;
+
+ for(const key in keys){
+  keys[key]=false;
+ }
+
+});
+
+/* ==================================
+   CAMERA MODE
+================================== */
+
+document.getElementById('cameraBtn').onclick=()=>{
+
+ cameraMode = (cameraMode+1)%3;
+
+ showNotice(
+  cameraMode===0 ? 'CHASE CAMERA' :
+  cameraMode===1 ? 'CINEMATIC CAMERA' :
+  'CLOSE CAMERA'
+ );
+
+};
+
+/* ==================================
+   START GAME
+================================== */
+
+document.getElementById('startBtn').onclick=()=>{
+
+ if(!carReady){
+
+  showNotice('BMW IS STILL LOADING');
+
+  return;
+
+ }
+
+ running = true;
+
+ document.getElementById('start').style.display =
+  'none';
+
+ document.getElementById('help').textContent =
+  'WASD OR TOUCH CONTROLS TO DRIVE';
+
+ clock.getDelta();
+
+};
+
+/* ==================================
+   PHYSICS
+================================== */
+
+function update(dt){
+
+ const forward =
+  gas || keys.w || keys.arrowup;
+
+ const reverse =
+  brake || keys.s || keys.arrowdown;
+
+ const left =
+  keys.a || keys.arrowleft || keys.left;
+
+ const right =
+  keys.d || keys.arrowright || keys.right;
+
+ const boosting = nitro && forward;
+
+ // Acceleration
+
+ if(forward){
+
+  speed += (boosting?38:24)*dt;
+
+ }else if(reverse){
+
+  speed -= 38*dt;
+
+ }else{
+
+  speed *= Math.pow(.987,dt*60);
+
+ }
+
+ const maxSpeed = boosting?60:40;
+
+ speed = THREE.MathUtils.clamp(
+  speed,
+  -12,
+  maxSpeed
+ );
+
+ // Steering
+
+ const turn =
+  (left?1:0)-(right?1:0);
+
+ const steeringStrength =
+  THREE.MathUtils.clamp(
+   Math.abs(speed)/12,
+   0,
+   1
+  );
+
+ heading +=
+  turn*dt*1.6*steeringStrength*
+  Math.sign(speed || 1);
+
+ car.rotation.y = heading;
+
+ // Movement
+
+ const nx =
+  car.position.x+
+  Math.sin(heading)*speed*dt;
+
+ const nz =
+  car.position.z+
+  Math.cos(heading)*speed*dt;
+
+ if(hit(nx,nz)){
+
+  speed *= -.18;
+
+  showNotice('COLLISION');
+
+ }else{
+
+  car.position.x = nx;
+  car.position.z = nz;
+
+ }
+
+ // Traffic movement
+
+ for(const t of traffic){
+
+  t.position.z += t.userData.speed*dt;
+
+  if(t.position.z>car.position.z+180){
+
+   t.position.z =
+    car.position.z-350-Math.random()*100;
+
+   t.position.x =
+    Math.random()>.5?8:-8;
+
+  }
+
+ }
+
+ // Speedometer
+
+ const km = Math.round(Math.abs(speed)*3.6);
+
+ speedEl.innerHTML =
+  String(km).padStart(3,'0')+
+  ' <small style="font-size:11px">KM/H</small>';
+
+ gearEl.textContent =
+  'GEAR: '+
+  (speed>1?'D':speed< -1?'R':'N')+
+  ' | '+
+  (boosting?'NITRO':'BMW ENGINE');
+
+ // Camera
+
+ let behind;
+
+ if(cameraMode===0){
+
+  behind = new THREE.Vector3(
+   -Math.sin(heading)*11,
+   5.5,
+   -Math.cos(heading)*11
+  );
+
+ }else if(cameraMode===1){
+
+  behind = new THREE.Vector3(
+   -Math.sin(heading)*16,
+   8,
+   -Math.cos(heading)*16
+  );
+
+ }else{
+
+  behind = new THREE.Vector3(
+   -Math.sin(heading)*6,
+   3.2,
+   -Math.cos(heading)*6
+  );
+
+ }
+
+ const desired =
+  car.position.clone().add(behind);
+
+ camera.position.lerp(
+  desired,
+  1-Math.exp(-4*dt)
+ );
+
+ camera.lookAt(
+  car.position.x,
+  car.position.y+1.1,
+  car.position.z
+ );
+
+}
+
+/* ==================================
+   GAME LOOP
+================================== */
+
+function animate(){
+
+ requestAnimationFrame(animate);
+
+ const dt = Math.min(clock.getDelta(),.04);
+
+ if(running && carReady){
+
+  update(dt);
+
+ }
+
+ renderer.render(scene,camera);
+
+}
+
+animate();
+
+/* ==================================
+   RESIZE
+================================== */
+
+addEventListener('resize',()=>{
+
+ camera.aspect =
+  innerWidth/innerHeight;
+
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(
+  innerWidth,
+  innerHeight
+ );
+
+});
+
+</script>
+
+</body>
+</html>
