@@ -874,52 +874,150 @@ loader.load(
    TRAFFIC
 ================================== */
 
+
+/* ==================================
+   XEE CITY 3.0 - REALISTIC TRAFFIC
+================================== */
+
 const traffic = [];
 
 const trafficColors = [
- 0xffffff,
- 0x171d27,
- 0xa82e3c,
- 0xb58c3b,
- 0x26748e
+  0xffffff, 0x101722, 0xb51f35,
+  0x1769aa, 0xc49b42, 0x687783,
+  0x172d27, 0xeeeeee
 ];
 
-for(let i=0;i<8;i++){
+const tireMat = new THREE.MeshStandardMaterial({
+  color: 0x101114,
+  roughness: 0.9
+});
 
- const vehicle = new THREE.Group();
+const rimMat = new THREE.MeshStandardMaterial({
+  color: 0xb8c2cc,
+  metalness: 0.85,
+  roughness: 0.25
+});
 
- const paint = new THREE.MeshStandardMaterial({
-  color:trafficColors[i%trafficColors.length],
-  metalness:0.45,
-  roughness:0.3
- });
+const glassMat = new THREE.MeshStandardMaterial({
+  color: 0x142b3b,
+  metalness: 0.5,
+  roughness: 0.18
+});
 
- addBox(
-  vehicle,0,.8,0,
-  2,.7,4,
-  paint
- );
+const headMat = new THREE.MeshStandardMaterial({
+  color: 0xe8f6ff,
+  emissive: 0xc9eaff,
+  emissiveIntensity: 1.2
+});
 
- addBox(
-  vehicle,0,1.3,-.2,
-  1.55,.55,1.9,
-  windowMat
- );
+const tailMat = new THREE.MeshStandardMaterial({
+  color: 0xff2020,
+  emissive: 0xff0000,
+  emissiveIntensity: 0.8
+});
 
- vehicle.position.set(
-  i%2===0 ? 8 : -8,
-  0,
-  -100-i*75
- );
+function makeTrafficCar(index) {
+  const vehicle = new THREE.Group();
 
- vehicle.userData.speed =
-  7+Math.random()*8;
+  const type = index % 4;
 
- scene.add(vehicle);
+  const dimensions = [
+    {w:2.05, l:4.5, h:0.72, roof:1.65},
+    {w:2.2, l:4.8, h:0.95, roof:2.0},
+    {w:1.95, l:4.2, h:0.65, roof:1.45},
+    {w:2.15, l:5.0, h:0.9, roof:1.85}
+  ][type];
 
- traffic.push(vehicle);
+  const paint = new THREE.MeshStandardMaterial({
+    color: trafficColors[index % trafficColors.length],
+    metalness: 0.65,
+    roughness: 0.28
+  });
 
+  const w = dimensions.w;
+  const l = dimensions.l;
+
+  // Main body
+  addBox(
+    vehicle, 0, 0.85, 0,
+    w, dimensions.h, l, paint
+  );
+
+  // Upper cabin
+  addBox(
+    vehicle, 0, dimensions.roof,
+    -0.15,
+    w * 0.82,
+    0.65,
+    l * 0.48,
+    glassMat
+  );
+
+  // Front hood
+  addBox(
+    vehicle, 0, 1.12, l * 0.32,
+    w * 0.94, 0.18, l * 0.28,
+    paint
+  );
+
+  // Front and rear bumpers
+  addBox(vehicle, 0, 0.62, l/2, w, 0.18, 0.18, darkMat);
+  addBox(vehicle, 0, 0.62, -l/2, w, 0.18, 0.18, darkMat);
+
+  // Wheels and rims
+  for (const x of [-w/2, w/2]) {
+    for (const z of [-l*0.31, l*0.31]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.39,0.39,0.22,16),
+        tireMat
+      );
+
+      wheel.rotation.z = Math.PI/2;
+      wheel.position.set(x,0.43,z);
+      vehicle.add(wheel);
+
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2,0.2,0.235,12),
+        rimMat
+      );
+
+      rim.rotation.z = Math.PI/2;
+      rim.position.set(x*1.015,0.43,z);
+      vehicle.add(rim);
+    }
+  }
+
+  // Headlights
+  for (const x of [-0.65,0.65]) {
+    addBox(vehicle,x,1.0,l/2+0.015,0.42,0.17,0.04,headMat);
+    addBox(vehicle,x,0.98,-l/2-0.015,0.38,0.18,0.04,tailMat);
+  }
+
+  // Side mirrors
+  for (const x of [-w/2-0.12,w/2+0.12]) {
+    addBox(vehicle,x,1.45,0.55,0.18,0.12,0.3,darkMat);
+  }
+
+  vehicle.position.set(
+    index%2===0 ? 8 : -8,
+    0,
+    -100-index*75
+  );
+
+  vehicle.userData.speed = 7 + Math.random()*8;
+  vehicle.userData.type = type;
+
+  scene.add(vehicle);
+  traffic.push(vehicle);
+
+  return vehicle;
 }
+
+// Create varied traffic
+for (let i=0; i<8; i++) {
+  makeTrafficCar(i);
+}
+
 
 /* ==================================
    DRIVING SYSTEM
